@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Product Details</title>
+
+<!-- OWL CSS -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/OwlCarousel2/2.3.4/assets/owl.carousel.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/OwlCarousel2/2.3.4/assets/owl.theme.default.min.css">
+
+<!-- JQUERY + OWL JS -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/OwlCarousel2/2.3.4/owl.carousel.min.js"></script>
+
+<style>
+body { margin: 0; font-family: Arial; background: #f5f5f5; }
+
+/* WRAPPER */
+#wrapper {
+  max-width: 1200px;
+  margin: auto;
+  padding: 30px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 40px;
+}
+
+/* LEFT IMAGE AREA */
+.left-box { flex: 1; min-width: 320px; }
+#main-img {
+  width: 100%;
+  border-radius: 12px;
+  cursor: zoom-in;
+  transition: .3s;
+}
+#main-img:hover { transform: scale(1.1); }
+
+/* THUMBNAILS */
+.thumb-row {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+.thumb-row img {
+  width: 80px;
+  height: 80px;
+  border-radius: 8px;
+  cursor: pointer;
+  border: 2px solid transparent;
+  object-fit: cover;
+}
+.thumb-row img.active-thumb {
+  border-color: black;
+}
+
+/* RIGHT INFO */
+.right-box { flex: 1; min-width: 350px; }
+.name { font-size: 32px; font-weight: 800; }
+.price { font-size: 28px; margin: 10px 0; }
+
+/* SIZE OPTIONS */
+.size-options button {
+  padding: 10px 20px;
+  margin: 6px;
+  background: #fff;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: .2s;
+}
+.size-options button:hover,
+.size-options button.active-size {
+  background: #000;
+  color: #fff;
+  border-color: #000;
+}
+
+/* ADD TO CART */
+.puma-btn {
+  background: #000;
+  color: #fff;
+  padding: 14px 26px;
+  font-size: 18px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  margin-top: 20px;
+}
+.puma-btn:hover { background: #333; }
+
+/* RELATED PRODUCTS */
+.related-title {
+  margin: 20px 35px;
+  font-size: 26px;
+  font-weight: 700;
+}
+.related-card {
+  background: #fff;
+  border-radius: 12px;
+  padding: 12px;
+  cursor: pointer;
+  transition: .2s;
+  text-align: center;
+}
+.related-card:hover { transform: scale(1.05); }
+.related-card img {
+  width: 100%;
+  height: 180px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.related-name { font-weight: 600; margin: 6px 0 2px; }
+.related-price { font-size: 15px; color: #444; }
+
+/* Fix OWL transition jump */
+.owl-carousel .owl-stage,
+.owl-carousel .owl-item {
+  transition: none !important;
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- PRODUCT SECTION -->
+<div id="wrapper">
+
+  <!-- LEFT IMAGES -->
+  <div class="left-box">
+    <img id="main-img">
+
+    <div class="thumb-row" id="thumbs"></div>
+  </div>
+
+  <!-- RIGHT INFO -->
+  <div class="right-box">
+    <div class="name" id="p-name"></div>
+    <div class="price" id="p-price"></div>
+
+    <p id="p-desc"></p>
+    <p><b>Brand:</b> <span id="p-brand"></span></p>
+    <p><b>Material:</b> <span id="p-material"></span></p>
+    <p><b>Category:</b> <span id="p-category"></span></p>
+
+    <!-- SIZE BOXES -->
+    <h3>Select Size</h3>
+    <div class="size-options">
+      <button>UK 3</button>
+      <button>UK 4</button>
+      <button>UK 5</button>
+      <button>UK 6</button>
+      <button>UK 7</button>
+      <button>UK 8</button>
+    </div>
+
+    <button class="puma-btn" onclick="addItem()">Add to Cart</button>
+  </div>
+
+</div>
+
+<script src="cart.js"></script>
+
+<script>
+/* PRODUCT MAIN DATA */
+const url = new URLSearchParams(window.location.search);
+
+const product = {
+  name: url.get("name"),
+  price: url.get("price"),
+  img: url.get("img"),
+  img2: url.get("img2"),
+  img3: url.get("img3"),
+  img4: url.get("img4"),
+  desc: url.get("desc") || "Premium quality product.",
+  brand: url.get("brand"),
+  material: url.get("material"),
+  category: url.get("category"),
+  qty: 1
+};
+
+/* SHOW MAIN IMAGE */
+document.getElementById("main-img").src = product.img;
+
+/* SHOW DETAILS */
+document.getElementById("p-name").textContent = product.name;
+document.getElementById("p-price").textContent = "₹" + product.price;
+document.getElementById("p-desc").textContent = product.desc;
+document.getElementById("p-brand").textContent = product.brand;
+document.getElementById("p-material").textContent = product.material;
+document.getElementById("p-category").textContent = product.category;
+
+/* CREATE THUMBNAILS */
+const allImgs = [product.img, product.img2, product.img3, product.img4].filter(Boolean);
+const thumbBox = document.getElementById("thumbs");
+
+allImgs.forEach((img, i) => {
+  let t = document.createElement("img");
+  t.src = img;
+  if (i === 0) t.classList.add("active-thumb");
+
+  t.onclick = () => {
+    document.querySelectorAll(".thumb-row img").forEach(el => el.classList.remove("active-thumb"));
+    t.classList.add("active-thumb");
+    document.getElementById("main-img").src = img;
+  };
+
+  thumbBox.appendChild(t);
+});
+
+/* SIZE SELECTION */
+let selectedSize = null;
+document.querySelectorAll(".size-options button").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll(".size-options button").forEach(b => b.classList.remove("active-size"));
+    btn.classList.add("active-size");
+    selectedSize = btn.textContent;
+  };
+});
+
+/* ADD TO CART */
+function addItem() {
+  if (!selectedSize) return alert("Please select a size.");
+  product.size = selectedSize;
+  addToCart(product, 1, true);
+}
+</script>
+
+<!-- RELATED PRODUCTS -->
+<h2 class="related-title">SEE SIMILAR</h2>
+<div class="owl-carousel owl-theme" id="relatedProductsCarousel"></div>
+
+<script>
+/* RELATED PRODUCT LIST */
+const relatedData = [
+ 
+  { img:"https://images.puma.com/image/upload/f_auto,q_auto,b_rgb:fafafa,w_750/global/307698/02/sv01/fnd/IND/fmt/png", name:"Ferrari Speedcat", price:"9999", brand:"Puma", material:"Cloth", category:"Sneakers" },
+  { img:"https://images.puma.com/image/upload/f_auto,q_auto,b_rgb:fafafa,w_750/global/397245/01/sv01/fnd/IND/fmt/png", name:"Speedcat Paris Women", price:"12999", brand:"Puma", material:"Leather", category:"Sneakers" },
+  { img:"https://images.puma.com/image/upload/f_auto,q_auto,b_rgb:fafafa,w_2000,h_2000/global/403429/03/sv01/fnd/IND/fmt/png/Speedcat-Plus-Quilted-Sneakers", name:"Speedcat Plus Quilted", price:"10999", brand:"Puma", material:"Rubber", category:"Sneakers" },
+  { img:"https://images.puma.com/image/upload/f_auto,q_auto,b_rgb:fafafa,w_500,h_500/global/403902/02/sv01/fnd/IND/fmt/png/Speedcat-Premium-Sneakers", name:"Speedcat Premium", price:"11999", brand:"Puma", material:"Leather", category:"Motoshoes" },
+   { img: "https://images.puma.com/image/upload/f_auto,q_auto,b_rgb:fafafa,w_750,h_750/global/392725/07/sv01/fnd/IND/fmt/png/Blktop-Rider-Suede-Sneakers", name: "Rider Suede Sneakers", price: "18999", brand: "Blktop ", material: "Synthetics, Lining: Textile, Midsole: EVA, Outsole: Rubber", category: "Sneakers" },
+
+     { img: "https://images.puma.com/image/upload/f_auto,q_auto,b_rgb:fafafa,w_750,h_750/global/308959/01/sv01/fnd/IND/fmt/png/BMW-M-Motorsport-CA-Pro-Shoes", name: "BMW M Motorsport CA Pro Shoes", price: "8999", brand: "Puma", material: "Leather upper with perforations", category: "Motorsport" },
+
+     { img: "https://images.puma.com/image/upload/f_auto,q_auto,b_rgb:fafafa,w_750,h_750/global/308905/04/sv01/fnd/IND/fmt/png/Scuderia-Ferrari-HP-Speedcat-Sneakers", name: "Speedcat Sneakers", price: "10999", brand: "Scuderia Ferrari HP", material: "Synthetics, Leather; Lining: Textile; Sockliner: Textile; Outsole: Rubber", category: "Sneakers" },
+
+     { img: "https://images.puma.com/image/upload/f_auto,q_auto,b_rgb:fafafa,w_750,h_750/global/308899/01/sv01/fnd/IND/fmt/png/Scuderia-Ferrari-Palermo-Sneakers", name: "Palermo Sneakers", price: "7999", brand: "Scuderia Ferrari ", material: "60.07% Leather, 34.28% Textile, 5.65% Synthetic", category: "Sneakers" },
+
+     { img: "https://images.puma.com/image/upload/f_auto,q_auto,b_rgb:fafafa,w_750,h_750/global/308889/03/sv01/fnd/IND/fmt/png/F1-Inhale-75-YRS-Sneakers", name: "Inhale 75 YRS Sneakers", price: "10999", brand: "F1", material: " 52% Textile, 48% Synthetic", category: "Sneakers" },
+
+     { img: "https://images.puma.com/image/upload/f_auto,q_auto,b_rgb:fafafa,w_750,h_750/global/308993/01/sv01/fnd/IND/fmt/png/BMW-M-Motorsport-M4-Hero-Inverse-Sneakers", name: "BMW M Motorsport M4 Hero Inverse Sneakers", price: "11999", brand: "Puma", material: "63.57% Synthetic, 36.43% Textile", category: "Sneakers" },
+];
+
+/* RENDER CARDS */
+const carousel = $("#relatedProductsCarousel");
+relatedData.forEach((p, i) => {
+  carousel.append(`
+    <div class="related-card" data-index="${i}">
+      <img src="${p.img}">
+      <p class="related-name">${p.name}</p>
+      <p class="related-price">₹${p.price}</p>
+    </div>
+  `);
+});
+
+/* INIT OWL */
+carousel.owlCarousel({
+  loop: false,
+  margin: 20,
+  nav: true,
+  dots: false,
+  smartSpeed: 0,
+  responsive: {
+    0: { items: 1 },
+    600: { items: 2 },
+    900: { items: 3 },
+    1200: { items: 4 }
+  }
+});
+
+/* CLICK → OPEN PRODUCT PAGE */
+$(document).on("click", ".related-card", function () {
+  const i = $(this).data("index");
+  const p = relatedData[i];
+
+  const url =
+    `productpage.html?name=${encodeURIComponent(p.name)}&price=${encodeURIComponent(p.price)}&img=${encodeURIComponent(p.img)}&brand=${encodeURIComponent(p.brand)}&material=${encodeURIComponent(p.material)}&category=${encodeURIComponent(p.category)}`;
+
+  window.location.href = url;
+});
+</script>
+
+</body>
+</html>

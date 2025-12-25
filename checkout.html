@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Checkout / Payment (Validated)</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f8;
+      padding: 20px;
+    }
+
+    .container {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 20px;
+    }
+
+    .panel {
+      background: #fff;
+      padding: 20px;
+      border-radius: 10px;
+    }
+
+    .cart-item {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 12px;
+      align-items: center;
+    }
+
+    .cart-item img {
+      width: 80px;
+      height: 80px;
+      object-fit: cover;
+      border-radius: 8px;
+    }
+
+    .cart-item-info {
+      flex: 1;
+    }
+
+    .cart-item-info h6 {
+      margin: 0;
+      font-size: 14px;
+    }
+
+    .cart-item-info .price {
+      color: #555;
+      font-size: 14px;
+    }
+
+    .input {
+      padding: 8px;
+      width: 100%;
+      margin-bottom: 4px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+    }
+
+    .error {
+      color: red;
+      font-size: 12px;
+      margin-bottom: 8px;
+      display: none;
+    }
+
+    .btn {
+      background: #1976d2;
+      color: #fff;
+      border: none;
+      padding: 10px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 700;
+      width: 100%;
+      margin-top: 10px;
+    }
+
+    .payment-option {
+      margin-bottom: 12px;
+    }
+
+    .option-fields {
+      display: none;
+      margin-bottom: 12px;
+    }
+
+    .option-fields.active {
+      display: block;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="container">
+
+    <!-- LEFT: ORDER SUMMARY -->
+    <div class="panel">
+      <h2>Order Summary</h2>
+      <div id="cartContainer"></div>
+      <p>Subtotal: ₹<span id="subtotal">0</span></p>
+      <p>Shipping: ₹<span id="shipping">0</span></p>
+      <p><b>Total: ₹<span id="total">0</span></b></p>
+    </div>
+
+    <!-- RIGHT: PAYMENT SECTION -->
+    <div class="panel">
+      <h2>Payment Details</h2>
+
+      <div class="payment-option"><label><input type="radio" name="paymentType" value="card" checked> Credit / Debit
+          Card</label></div>
+      <div class="payment-option"><label><input type="radio" name="paymentType" value="emi"> EMI</label></div>
+      <div class="payment-option"><label><input type="radio" name="paymentType" value="gift"> Gift Card</label></div>
+      <div class="payment-option"><label><input type="radio" name="paymentType" value="upi"> UPI</label></div>
+
+      <!-- CARD -->
+      <div class="option-fields active" id="cardFields">
+        <input class="input" id="cardName" placeholder="Full Name">
+        <div class="error" id="errCardName">Enter your full name</div>
+
+        <input class="input" id="cardNum" placeholder="Card Number">
+        <div class="error" id="errCardNum">Enter a valid 16-digit card number</div>
+
+        <input class="input" id="cardExpiry" placeholder="MM/YY">
+        <div class="error" id="errCardExpiry">Enter valid expiry (MM/YY)</div>
+
+        <input class="input" id="cardCVV" placeholder="CVV">
+        <div class="error" id="errCardCVV">Enter valid 3-digit CVV</div>
+      </div>
+
+      <!-- EMI -->
+      <div class="option-fields" id="emiFields">
+        <input class="input" id="emiBank" placeholder="Bank Name">
+        <div class="error" id="errEmiBank">Enter bank name</div>
+
+        <input class="input" id="emiTenure" placeholder="Tenure (Months)">
+        <div class="error" id="errEmiTenure">Enter valid tenure (1-36)</div>
+      </div>
+
+      <!-- GIFT -->
+      <div class="option-fields" id="giftFields">
+        <input class="input" id="giftNumber" placeholder="Gift Card Number">
+        <div class="error" id="errGiftNumber">Enter valid gift card number</div>
+
+        <input class="input" id="giftPin" placeholder="PIN">
+        <div class="error" id="errGiftPin">Enter valid PIN</div>
+      </div>
+
+      <!-- UPI -->
+      <div class="option-fields" id="upiFields">
+        <input class="input" id="upiId" placeholder="example@upi">
+        <div class="error" id="errUpiId">Enter valid UPI ID</div>
+      </div>
+
+      <button class="btn" id="payBtn">Pay Now</button>
+    </div>
+  </div>
+
+  <script>
+    /* ---- CART RENDER ---- */
+    let products = Object.values(JSON.parse(localStorage.getItem("cart") || "{}"));
+
+
+    function formatRupee(n) { return n.toLocaleString("en-IN"); }
+    function parsePrice(p) { return Number(p.toString().replace(/[^0-9.]/g, "")) || 0; }
+
+    function renderCart() {
+      const cart = document.getElementById("cartContainer");
+      const subtotalSpan = document.getElementById("subtotal");
+      const shippingSpan = document.getElementById("shipping");
+      const totalSpan = document.getElementById("total");
+
+      cart.innerHTML = "";
+
+      if (products.length === 0) {
+        cart.innerHTML = "<p>Your cart is empty 😢</p>";
+        return;
+      }
+
+      let subtotal = 0;
+
+      products.forEach(item => {
+        const price = parsePrice(item.price);
+        subtotal += price * item.qty;
+
+        cart.innerHTML += `
+      <div class="cart-item">
+        <img src="${item.img}">
+        <div class="cart-item-info">
+          <h6>${item.name}</h6>
+          <p class="price">₹${formatRupee(price)}</p>
+          <div>Qty: ${item.qty}</div>
+        </div>
+      </div>
+    `;
+      });
+
+      const shipping = subtotal > 1000 ? 50 : 100;
+
+      subtotalSpan.textContent = formatRupee(subtotal);
+      shippingSpan.textContent = formatRupee(shipping);
+      totalSpan.textContent = formatRupee(subtotal + shipping);
+    }
+    renderCart();
+
+    /* ---- PAYMENT TOGGLE ---- */
+    document.querySelectorAll("input[name='paymentType']").forEach(radio => {
+      radio.addEventListener("change", () => {
+        document.querySelectorAll(".option-fields").forEach(f => f.classList.remove("active"));
+        document.getElementById(radio.value + "Fields").classList.add("active");
+      });
+    });
+
+    /* ---- VALIDATION ---- */
+    function hideErrors() {
+      document.querySelectorAll(".error").forEach(e => e.style.display = "none");
+    }
+
+    function validate() {
+      hideErrors();
+      let ok = true;
+      let type = document.querySelector("input[name='paymentType']:checked").value;
+
+      if (type === "card") {
+        if (!cardName.value.trim()) { errCardName.style.display = "block"; ok = false; }
+        if (!/^[0-9]{16}$/.test(cardNum.value)) { errCardNum.style.display = "block"; ok = false; }
+        if (!/^[0-9]{2}\/[0-9]{2}$/.test(cardExpiry.value)) { errCardExpiry.style.display = "block"; ok = false; }
+        if (!/^[0-9]{3}$/.test(cardCVV.value)) { errCardCVV.style.display = "block"; ok = false; }
+      }
+
+      if (type === "emi") {
+        if (!emiBank.value.trim()) { errEmiBank.style.display = "block"; ok = false; }
+        if (!/^(?:[1-9]|[1-2][0-9]|3[0-6])$/.test(emiTenure.value)) { errEmiTenure.style.display = "block"; ok = false; }
+      }
+
+      if (type === "gift") {
+        if (giftNumber.value.trim().length < 6) { errGiftNumber.style.display = "block"; ok = false; }
+        if (giftPin.value.trim().length < 3) { errGiftPin.style.display = "block"; ok = false; }
+      }
+
+      if (type === "upi") {
+        if (!/^[\\w.-]+@[\\w.-]+$/.test(upiId.value)) { errUpiId.style.display = "block"; ok = false; }
+      }
+
+      return ok;
+    }
+
+    /* ---- PAY BUTTON ---- */
+    document.getElementById("payBtn").onclick = () => {
+      if (products.length === 0) {
+        alert("Cart is empty!");
+        return;
+      }
+      if (!validate()) return;
+
+      alert("Payment Successful! 🎉 Your order is placed.");
+      localStorage.removeItem("cart");
+    };
+
+  </script>
+
+</body>
+
+</html>

@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>PUMA — Login & Signup</title>
+
+  <!-- Bootstrap + Font Awesome -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+
+  <style>
+    :root{
+      --puma-black: #0b0b0b;
+      --puma-red: #ff1e1e;
+      --muted: #6b6b6b;
+      --card-bg: #ffffff;
+      --card-border: #e9e9ea;
+      --radius: 12px;
+      --shadow: 0 8px 30px rgba(10,10,10,0.08);
+    }
+
+    /* Page */
+    html,body{
+      height:100%;
+      margin:0;
+      font-family: Inter, "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background: linear-gradient(180deg, #fbfcfd 0%, #f3f6f9 100%);
+      color: #111;
+    }
+
+    .wrap{
+      min-height:100%;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding: 40px 20px;
+    }
+
+    /* container like screenshot: wide, centered, subtle grid */
+    .auth-shell{
+      width: 980px;
+      max-width: calc(100% - 40px);
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 28px;
+      align-items:start;
+    }
+
+    /* card shared */
+    .auth-card{
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      border: 1px solid var(--card-border);
+      padding: 28px;
+      box-shadow: var(--shadow);
+    }
+
+    /* left card (login) */
+    .brand-row{
+      display:flex;
+      align-items:center;
+      gap:12px;
+      margin-bottom:14px;
+    }
+    .brand-logo{
+      width:120px;
+    }
+
+    .card-title{
+      font-weight:600;
+      margin-bottom:6px;
+      font-size:1.05rem;
+    }
+    .card-sub{
+      color:var(--muted);
+      font-size:0.92rem;
+      margin-bottom:18px;
+    }
+
+    .form-control{
+      border-radius: 9px;
+      padding: 12px 14px;
+      border: 1px solid #e1e3e6;
+      box-shadow: none;
+      height:44px;
+    }
+
+    .form-control:focus{
+      outline: none;
+      box-shadow: 0 0 0 4px rgba(255,30,30,0.06);
+      border-color: var(--puma-red);
+    }
+
+    .btn-puma{
+      background: linear-gradient(180deg, var(--puma-red), #cc1414);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-weight: 600;
+      height:44px;
+    }
+    .btn-puma:hover{ transform: translateY(-1px); }
+
+    .social-btn{
+      border-radius: 9px;
+      border: 1px solid var(--card-border);
+      height:42px;
+      display:flex;
+      align-items:center;
+      gap:10px;
+      padding:6px 10px;
+      background: #fff;
+      justify-content:center;
+    }
+
+    .muted-xs{ color:var(--muted); font-size:0.9rem; }
+
+    .divider{
+      display:flex;
+      align-items:center;
+      gap:12px;
+      margin:16px 0;
+    }
+    .divider .line{ flex:1; height:1px; background:#f0f0f1; }
+    .small-pill{
+      padding:4px 10px;
+      border-radius:999px;
+      font-size:0.86rem;
+      color:var(--muted);
+      background:#fbfbfc;
+      border:1px solid #f0f0f1;
+    }
+
+    /* tiny controls */
+    .form-foot{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:10px;
+      margin-top:10px;
+      margin-bottom:8px;
+      font-size:0.9rem;
+    }
+
+    /* password eye */
+    .input-with-icon{ position:relative; }
+    .input-with-icon .toggle-pw{
+      position:absolute;
+      right:10px;
+      top:50%;
+      transform:translateY(-50%);
+      border:none;
+      background:none;
+      color:var(--muted);
+      cursor:pointer;
+    }
+
+    /* error text */
+    .text-error{ color:#d32f2f; font-size:0.86rem; margin-top:8px; display:none; }
+
+    /* signup right */
+    .signup-helpers{ margin-top:6px; display:flex; gap:10px; flex-direction:column; }
+    .small-quiet{ font-size:0.9rem; color:var(--muted); }
+
+    /* responsive */
+    @media (max-width: 920px){
+      .auth-shell{ grid-template-columns: 1fr; width:720px; }
+    }
+    @media (max-width:520px){
+      .auth-shell{ width:100%; padding:0 12px; }
+      .brand-logo{ width:96px; }
+      .auth-card{ padding:18px; }
+    }
+
+    /* top-right floating alert */
+    .toast-alert{
+      position: fixed;
+      right: 18px;
+      top: 18px;
+      background: var(--puma-black);
+      color:white;
+      padding:10px 14px;
+      border-radius:10px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+      display:none;
+      z-index:9999;
+      font-weight:600;
+    }
+    .toast-alert.show{ display:block; animation: fadeIn .18s ease; }
+    @keyframes fadeIn{ from { opacity:0; transform: translateY(-8px);} to{ opacity:1; transform:none;} }
+
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="auth-shell">
+
+      <!-- LOGIN CARD -->
+      <div class="auth-card" aria-labelledby="loginTitle">
+        <div class="brand-row">
+          <img class="brand-logo" src="https://images.seeklogo.com/logo-png/28/2/puma-se-logo-png_seeklogo-287825.png" alt="Puma logo">
+          <div>
+            <div class="card-title" id="loginTitle">Welcome back</div>
+            <div class="card-sub">Sign in to your PUMA account</div>
+          </div>
+        </div>
+
+        <form id="loginForm" novalidate>
+          <label class="visually-hidden" for="loginEmail">Email</label>
+          <input id="loginEmail" class="form-control mb-2" type="email" placeholder="Email address" required>
+
+          <div class="input-with-icon mt-2">
+            <label class="visually-hidden" for="loginPassword">Password</label>
+            <input id="loginPassword" class="form-control" type="password" placeholder="Password (min 6 chars)" minlength="6" required>
+            <button type="button" class="toggle-pw" aria-label="Show password" data-target="loginPassword">
+              <i class="fa-solid fa-eye"></i>
+            </button>
+          </div>
+
+          <div class="form-foot">
+            <div><input id="rememberMe" type="checkbox"> <label for="rememberMe" class="muted-xs">Remember me</label></div>
+            <div><a href="#" id="forgotBtn" class="small-quiet">Forgot?</a></div>
+          </div>
+
+          <div class="mb-2">
+            <button class="btn-puma w-100" type="submit">Log in</button>
+          </div>
+
+          <div class="divider">
+            <div class="line"></div>
+            <div class="small-pill">or continue with</div>
+            <div class="line"></div>
+          </div>
+
+          <div class="d-flex gap-2">
+            <button type="button" class="social-btn flex-fill" data-provider="google"><i class="fa-brands fa-google"></i> Google</button>
+            <button type="button" class="social-btn flex-fill" data-provider="apple"><i class="fa-brands fa-apple"></i> Apple</button>
+          </div>
+
+          <div class="text-center mt-3 muted-xs">Don't have an account? <a class="small-quiet link-to-signup" href="#signup">Create account</a></div>
+          <div id="loginError" class="text-error">Invalid email or password.</div>
+        </form>
+      </div>
+
+      <!-- SIGNUP CARD -->
+      <div class="auth-card" aria-labelledby="signupTitle">
+        <div class="brand-row" style="justify-content:flex-start;">
+          <div>
+            <div class="card-title" id="signupTitle">Create your account</div>
+            <div class="card-sub">Fast sign up — we'll keep you moving</div>
+          </div>
+        </div>
+
+        <form id="signupForm" novalidate>
+          <label class="visually-hidden" for="fullName">Full name</label>
+          <input id="fullName" class="form-control mb-2" type="text" placeholder="Full name" required>
+
+          <label class="visually-hidden" for="signupEmail">Email</label>
+          <input id="signupEmail" class="form-control mb-2" type="email" placeholder="Email address" required>
+
+          <div class="input-with-icon mt-2">
+            <label class="visually-hidden" for="signupPassword">Password</label>
+            <input id="signupPassword" class="form-control" type="password" placeholder="Create password (min 6 chars)" minlength="6" required>
+            <button type="button" class="toggle-pw" aria-label="Show password" data-target="signupPassword">
+              <i class="fa-solid fa-eye"></i>
+            </button>
+          </div>
+
+          <div class="form-foot" style="margin-top:12px;">
+            <div>
+              <input id="marketing" type="checkbox"> <label for="marketing" class="muted-xs">Get updates & offers</label>
+            </div>
+          </div>
+
+          <div class="mb-2">
+            <button class="btn-puma w-100" type="submit">Create account</button>
+          </div>
+
+          <div class="divider">
+            <div class="line"></div>
+            <div class="small-pill">or continue with</div>
+            <div class="line"></div>
+          </div>
+
+          <div class="d-flex gap-2">
+            <button type="button" class="social-btn flex-fill" data-provider="google"><i class="fa-brands fa-google"></i> Google</button>
+            <button type="button" class="social-btn flex-fill" data-provider="facebook"><i class="fa-brands fa-facebook"></i> Facebook</button>
+          </div>
+
+          <div class="signup-helpers">
+            <div class="small-quiet">By creating an account you agree to PUMA's <a href="#" class="small-quiet">Terms</a> and <a href="#" class="small-quiet">Privacy Policy</a>.</div>
+            <div class="muted-xs">Already have an account? <a class="link-to-login" href="#login">Log in</a></div>
+          </div>
+
+          <div id="signupError" class="text-error">Something is wrong — check the fields.</div>
+        </form>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- toast -->
+  <div id="toast" class="toast-alert" role="status" aria-live="polite"></div>
+
+  <script>
+    // -- tiny helper utilities
+    const $ = (sel) => document.querySelector(sel);
+    const $$ = (sel) => document.querySelectorAll(sel);
+    const toast = $('#toast');
+
+    function showToast(text, timeout = 2500){
+      toast.textContent = text;
+      toast.classList.add('show');
+      setTimeout(()=> toast.classList.remove('show'), timeout);
+    }
+
+    function validEmail(e){
+      return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
+    }
+
+    // password toggle
+    document.querySelectorAll('.toggle-pw').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        const target = document.getElementById(btn.dataset.target);
+        if(!target) return;
+        if(target.type === 'password'){
+          target.type = 'text';
+          btn.innerHTML = '<i class="fa-solid fa-eye-slash"></i>';
+        } else {
+          target.type = 'password';
+          btn.innerHTML = '<i class="fa-solid fa-eye"></i>';
+        }
+      });
+    });
+
+    // --- simple localStorage "backend"
+    // store users as JSON map under key "puma_users"
+    function loadUsers(){
+      try {
+        return JSON.parse(localStorage.getItem('puma_users') || '{}');
+      } catch { return {}; }
+    }
+    function saveUsers(map){
+      localStorage.setItem('puma_users', JSON.stringify(map));
+    }
+
+    // signup
+    document.getElementById('signupForm').addEventListener('submit', (e)=>{
+      e.preventDefault();
+      $('#signupError').style.display='none';
+
+      const name = $('#fullName').value.trim();
+      const email = $('#signupEmail').value.trim().toLowerCase();
+      const pass  = $('#signupPassword').value;
+
+      if(!name || !email || !pass){
+        $('#signupError').textContent = 'All fields are required.'; $('#signupError').style.display='block'; return;
+      }
+      if(!validEmail(email)){ $('#signupError').textContent = 'Please enter a valid email.'; $('#signupError').style.display='block'; return; }
+      if(pass.length < 6){ $('#signupError').textContent = 'Password must be at least 6 characters.'; $('#signupError').style.display='block'; return; }
+
+      const users = loadUsers();
+      if(users[email]){ $('#signupError').textContent = 'An account with that email already exists.'; $('#signupError').style.display='block'; return; }
+
+      // NOTE: For demo only — don't store plain passwords in production.
+      users[email] = { name, pass, created: Date.now() };
+      saveUsers(users);
+
+      // clear and show success
+      $('#fullName').value=''; $('#signupEmail').value=''; $('#signupPassword').value='';
+      showToast('Account created — you can now log in!');
+    });
+
+    // login
+    document.getElementById('loginForm').addEventListener('submit', (e)=>{
+      e.preventDefault();
+      $('#loginError').style.display='none';
+
+      const email = $('#loginEmail').value.trim().toLowerCase();
+      const pass  = $('#loginPassword').value;
+
+      if(!email || !pass){ $('#loginError').textContent = 'All fields are required.'; $('#loginError').style.display='block'; return; }
+      if(!validEmail(email)){ $('#loginError').textContent = 'Please enter a valid email.'; $('#loginError').style.display='block'; return; }
+      if(pass.length < 6){ $('#loginError').textContent = 'Password must be at least 6 characters.'; $('#loginError').style.display='block'; return; }
+
+      const users = loadUsers();
+      const user = users[email];
+      if(!user || user.pass !== pass){
+        $('#loginError').textContent = 'Invalid email or password.'; $('#loginError').style.display='block'; return;
+      }
+
+      // set "session"
+      localStorage.setItem('puma_session', JSON.stringify({email: email, name: user.name, at: Date.now()}));
+      showToast('Login successful — redirecting...');
+
+      // demo redirect: create puma_home.html or replace with your real URL
+      setTimeout(()=> {
+        // replace this with your real destination
+        window.location.href = 'puma_home.html';
+      }, 900);
+    });
+
+    // social button click (demo)
+    document.querySelectorAll('[data-provider]').forEach(btn=>{
+      btn.addEventListener('click', ()=> {
+        const p = btn.getAttribute('data-provider');
+        showToast('Social sign-in (' + p + ') is demo-only.');
+      });
+    });
+
+    // small links
+    document.querySelectorAll('.link-to-signup').forEach(a=>{
+      a.addEventListener('click', (ev)=>{
+        ev.preventDefault();
+        // focus signup card by scrolling into view (on single column responsive)
+        document.getElementById('signupEmail').focus();
+      });
+    });
+    document.querySelectorAll('.link-to-login').forEach(a=>{
+      a.addEventListener('click', (ev)=>{
+        ev.preventDefault();
+        document.getElementById('loginEmail').focus();
+      });
+    });
+
+    // forgot password: simple demo prompt
+    document.getElementById('forgotBtn').addEventListener('click', (ev)=>{
+      ev.preventDefault();
+      const mail = prompt('Enter your email to recover password:');
+      if(!mail) return showToast('Canceled');
+      if(!validEmail(mail)) return showToast('Invalid email');
+      const users = loadUsers();
+      if(!users[mail.toLowerCase()]) return showToast('Email not found');
+      // demo: show masked password (NOT SECURE — demo only)
+      showToast('Password recovery: we emailed instructions (demo).');
+    });
+  </script>
+</body>
+</html>
